@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Job Tracker API Tester</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+</head>
+<body class="bg-gray-50 text-gray-800 min-h-screen">
+
+<header class="bg-blue-600 text-white shadow-md py-4 px-6 flex justify-between items-center">
+    <h1 class="text-xl font-bold tracking-wide">💼 Job Tracker API Dashboard</h1>
+    <div class="flex items-center gap-4">
+        <label class="text-xs text-blue-200">Base URL:</label>
+        <input id="baseUrlInput" type="text" value="http://localhost:8080" class="bg-blue-700 text-white text-sm px-2 py-1 rounded border border-blue-500 focus:outline-none focus:ring-2 focus:ring-white w-48">
+        <button id="logoutBtn" class="hidden bg-red-500 hover:bg-red-600 px-3 py-1 text-sm rounded font-medium transition" onclick="logout()">Logout</button>
+    </div>
+</header>
+
+<div id="alertBanner" class="hidden max-w-6xl mx-auto mt-4 mx-4 p-3 rounded-lg text-center font-medium shadow-sm transition-all"></div>
+
+<main class="max-w-7xl mx-auto p-4 lg:p-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+    <div class="space-y-6 lg:col-span-1">
+
+        <div id="authCard" class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+            <div class="flex border-b border-gray-200 mb-4">
+                <button id="tabLogin" class="w-1/2 pb-2 text-center font-semibold border-b-2 border-blue-600 text-blue-600" onclick="switchAuthTab('login')">Login</button>
+                <button id="tabRegister" class="w-1/2 pb-2 text-center font-semibold text-gray-500 hover:text-gray-700" onclick="switchAuthTab('register')">Register</button>
+            </div>
+
+            <form id="authForm" onsubmit="handleAuth(event)" class="space-y-4">
+                <div id="nameField" class="hidden">
+                    <label class="block text-xs font-medium uppercase text-gray-500 mb-1">Full Name</label>
+                    <input id="authName" type="text" class="w-full p-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium uppercase text-gray-500 mb-1">Email Address</label>
+                    <input id="authEmail" type="email" required class="w-full p-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium uppercase text-gray-500 mb-1">Password</label>
+                    <input id="authPassword" type="password" required class="w-full p-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                </div>
+                <button id="authSubmitBtn" type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 rounded transition shadow-sm">Sign In</button>
+            </form>
+        </div>
+
+        <div id="sessionCard" class="hidden bg-emerald-50 p-4 rounded-xl border border-emerald-200 flex items-center justify-between">
+            <div>
+                <p class="text-xs text-emerald-700 font-semibold uppercase">Active Session</p>
+                <p id="sessionUser" class="text-sm text-emerald-900 font-medium truncate max-w-[180px]"></p>
+                <span id="sessionRole" class="inline-block mt-1 text-[10px] bg-emerald-200 text-emerald-800 px-2 py-0.5 rounded-full font-bold"></span>
+            </div>
+            <div class="text-emerald-500 text-2xl">🔒</div>
+        </div>
+
+        <div id="createAppCard" class="hidden bg-white p-6 rounded-xl shadow-sm border border-gray-100 space-y-4">
+            <h3 class="text-lg font-bold border-b pb-2 text-gray-700">➕ Add New Application</h3>
+            <form onsubmit="handleCreateApp(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-medium text-gray-500 mb-1">Company *</label>
+                    <input id="appCompany" type="text" required class="w-full p-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-500 mb-1">Position *</label>
+                    <input id="appPosition" type="text" required class="w-full p-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-500 mb-1">Applied Date</label>
+                    <input id="appAppliedDate" type="date" class="w-full p-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-500 mb-1">Notes / Description *</label>
+                    <textarea id="appNotes" rows="3" required class="w-full p-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                </div>
+                <button type="submit" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-medium py-2 rounded transition">Save Application</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="lg:col-span-2 space-y-6">
+
+        <div id="lockStateArea" class="bg-gray-100 border-2 border-dashed border-gray-300 rounded-xl p-12 text-center">
+            <span class="text-4xl mb-2 block">🔑</span>
+            <h3 class="text-lg font-bold text-gray-600">Authentication Required</h3>
+            <p class="text-sm text-gray-400 mt-1">Please log in or register to pull your live job tracking details.</p>
+        </div>
+
+        <div id="mainDashboardArea" class="hidden space-y-4">
+
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex flex-wrap gap-4 items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <label class="text-sm font-semibold text-gray-600">Filter Status:</label>
+                    <select id="filterStatusSelect" onchange="loadApplications(0)" class="p-1.5 bg-gray-50 border border-gray-300 rounded text-sm font-medium focus:outline-none">
+                        <option value="ALL">All Applications</option>
+                        <option value="APPLIED">Applied</option>
+                        <option value="INTERVIEW">Interview</option>
+                        <option value="OFFER">Offer</option>
+                        <option value="REJECTED">Rejected</option>
+                        <option value="EXPIRED">Expired</option>
+                    </select>
+                </div>
+                <div class="flex items-center gap-2 text-xs text-gray-400 font-medium">
+                    <span>Pagination: Spring Data Pageable Layer Enabled</span>
+                </div>
+            </div>
+
+            <div id="applicationsList" class="space-y-3"></div>
+
+            <div id="paginationControls" class="flex justify-between items-center pt-2">
+                <button id="prevPageBtn" class="bg-gray-200 hover:bg-gray-300 text-gray-700 px-3 py-1.5 rounded text-sm font-medium disabled:opacity-40 transition" onclick="changePage(-1)">← Previous</button>
+                <span id="pageIndicator" class="text-sm font-semibold text-gray-600">Page 1 of 1</span>
+                <button id="nextPageBtn" class="bg-gray-200 hover:bg-gray-300 text-gray-700 px-3 py-1.5 rounded text-sm font-medium disabled:opacity-40 transition" onclick="changePage(1)">Next →</button>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div id="historyModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-xl shadow-xl max-w-lg w-full max-h-[80vh] flex flex-col">
+        <div class="p-4 border-b border-gray-200 flex justify-between items-center bg-gray-50 rounded-t-xl">
+            <h3 class="text-lg font-bold text-gray-800">📜 Status Transition History</h3>
+            <button onclick="closeHistoryModal()" class="text-gray-400 hover:text-gray-600 font-bold text-xl px-2">&times;</button>
+        </div>
+        <div id="historyContent" class="p-6 overflow-y-auto space-y-4">
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentAuthTab = 'login';
+    let jwtToken = localStorage.getItem('jwt_token') || '';
+    let currentUserEmail = localStorage.getItem('user_email') || '';
+    let currentUserRole = localStorage.getItem('user_role') || '';
+    let currentPage = 0;
+    const pageSize = 5;
+
+    // Initialize App UI State on load
+    document.addEventListener("DOMContentLoaded", () => {
+        if(jwtToken) {
+            renderAuthenticatedState();
+            loadApplications();
+        }
+    });
+
+    function getBaseUrl() {
+        return document.getElementById('baseUrlInput').value.trim();
+    }
+
+    function showAlert(msg, isError = false) {
+        const banner = document.getElementById('alertBanner');
+        banner.textContent = msg;
+        banner.className = isError
+            ? "max-w-6xl mx-auto mt-4 mx-4 p-3 rounded-lg text-center font-medium shadow-sm bg-red-100 text-red-800 border border-red-200 block"
+            : "max-w-6xl mx-auto mt-4 mx-4 p-3 rounded-lg text-center font-medium shadow-sm bg-blue-100 text-blue-800 border border-blue-200 block";
+        setTimeout(() => banner.classList.add('hidden'), 5000);
+    }
+
+    function switchAuthTab(tab) {
+        currentAuthTab = tab;
+        const tabLogin = document.getElementById('tabLogin');
+        const tabRegister = document.getElementById('tabRegister');
+        const nameField = document.getElementById('nameField');
+        const submitBtn = document.getElementById('authSubmitBtn');
+
+        if(tab === 'login') {
+            tabLogin.className = "w-1/2 pb-2 text-center font-semibold border-b-2 border-blue-600 text-blue-600";
+            tabRegister.className = "w-1/2 pb-2 text-center font-semibold text-gray-500 hover:text-gray-700";
+            nameField.classList.add('hidden');
+            submitBtn.textContent = "Sign In";
+        } else {
+            tabRegister.className = "w-1/2 pb-2 text-center font-semibold border-b-2 border-blue-600 text-blue-600";
+            tabLogin.className = "w-1/2 pb-2 text-center font-semibold text-gray-500 hover:text-gray-700";
+            nameField.classList.remove('hidden');
+            submitBtn.textContent = "Create Account";
+        }
+    }
+
+    // Generic HTTP Client Wrapper that transparently attaches the JWT Token
+    async function makeRequest(endpoint, options = {}) {
+        options.headers = options.headers || {};
+        options.headers['Content-Type'] = 'application/json';
+        if (jwtToken) {
+            options.headers['Authorization'] = `Bearer ${jwtToken}`;
+        }
+
+        try {
+            const response = await fetch(`${getBaseUrl()}${endpoint}`, options);
+            if (response.status === 244 || response.status === 204) return null; // No Content handling
+
+            const data = await response.json();
+            if (!response.ok) {
+                throw new Error(data.message || `HTTP Server Error (${response.status})`);
+            }
+            return data;
+        } catch (err) {
+            showAlert(err.message, true);
+            throw err;
+        }
+    }
+
+    async function handleAuth(event) {
+        event.preventDefault();
+        const name = document.getElementById('authName').value;
+        const email = document.getElementById('authEmail').value;
+        const password = document.getElementById('authPassword').value;
+
+        const endpoint = currentAuthTab === 'register' ? '/api/auth/register' : '/api/auth/login';
+
+        // Bypass fix: Sends matching dummy key metadata to fit backend @NotBlank constraint on login endpoints
+        const payload = {
+            name: currentAuthTab === 'register' ? name : "LoginRequest",
+            email,
+            password
+        };
+
+        try {
+            const data = await makeRequest(endpoint, {
+                method: 'POST',
+                body: JSON.stringify(payload)
+            });
+
+            if(data && data.token) {
+                jwtToken = data.token;
+                currentUserEmail = data.email;
+                currentUserRole = data.role;
+
+                localStorage.setItem('jwt_token', jwtToken);
+                localStorage.setItem('user_email', currentUserEmail);
+                localStorage.setItem('user_role', currentUserRole);
+
+                showAlert(`Authenticated successfully as ${currentUserEmail}!`);
+                renderAuthenticatedState();
+                loadApplications();
+            }
+        } catch(e) {}
+    }
+
+    function renderAuthenticatedState() {
+        document.getElementById('authCard').classList.add('hidden');
+        document.getElementById('lockStateArea').classList.add('hidden');
+
+        document.getElementById('logoutBtn').classList.remove('hidden');
+        document.getElementById('sessionCard').classList.remove('hidden');
+        document.getElementById('createAppCard').classList.remove('hidden');
+        document.getElementById('mainDashboardArea').classList.remove('hidden');
+
+        document.getElementById('sessionUser').textContent = currentUserEmail;
+        document.getElementById('sessionRole').textContent = `ROLE_${currentUserRole}`;
+    }
+
+    function logout() {
+        jwtToken = '';
+        currentUserEmail = '';
+        currentUserRole = '';
+        localStorage.clear();
+        window.location.reload();
+    }
+
+    async function handleCreateApp(event) {
+        event.preventDefault();
+        const company = document.getElementById('appCompany').value;
+        const position = document.getElementById('appPosition').value;
+        const notes = document.getElementById('appNotes').value;
+        const appliedDate = document.getElementById('appAppliedDate').value || null;
+
+        try {
+            await makeRequest('/api/applications', {
+                method: 'POST',
+                body: JSON.stringify({ company, position, notes, appliedDate })
+            });
+            showAlert("Application tracking card saved successfully!");
+            document.getElementById('appCompany').value = '';
+            document.getElementById('appPosition').value = '';
+            document.getElementById('appNotes').value = '';
+            document.getElementById('appAppliedDate').value = '';
+            loadApplications(0);
+        } catch(e) {}
+    }
+
+    // Retrieves Page objects and handles dynamic Filtering mapping
+    async function loadApplications(page = currentPage) {
+        currentPage = page;
+        const filterStatus = document.getElementById('filterStatusSelect').value;
+
+        let endpoint = filterStatus === 'ALL'
+            ? `/api/applications?page=${currentPage}&size=${pageSize}`
+            : `/api/applications/filter?status=${filterStatus}&page=${currentPage}&size=${pageSize}`;
+
+        try {
+            const pageData = await makeRequest(endpoint, { method: 'GET' });
+            if(pageData) {
+                renderApplicationsTable(pageData.content || []);
+                renderPagination(pageData);
+            }
+        } catch(e) {}
+    }
+
+    function renderApplicationsTable(apps) {
+        const container = document.getElementById('applicationsList');
+        container.innerHTML = '';
+
+        if(apps.length === 0) {
+            container.innerHTML = `<div class="bg-white p-6 rounded-xl border text-center text-gray-400 font-medium shadow-xs">No current jobs tracking under this target category filter.</div>`;
+            return;
+        }
+
+        apps.forEach(app => {
+            const card = document.createElement('div');
+            card.className = "bg-white p-5 rounded-xl border border-gray-100 shadow-xs flex flex-col md:flex-row justify-between gap-4 items-start md:items-center hover:border-gray-300 transition";
+
+            // Color mapping for statuses
+            let badgeColor = "bg-gray-100 text-gray-800";
+            if(app.status === 'APPLIED') badgeColor = "bg-blue-100 text-blue-800 font-semibold";
+            if(app.status === 'INTERVIEW') badgeColor = "bg-amber-100 text-amber-800 font-semibold animate-pulse";
+            if(app.status === 'OFFER') badgeColor = "bg-emerald-100 text-emerald-800 font-bold";
+            if(app.status === 'REJECTED') badgeColor = "bg-rose-100 text-rose-800";
+            if(app.status === 'EXPIRED') badgeColor = "bg-purple-100 text-purple-800";
+
+            card.innerHTML = `
+                    <div class="space-y-1 max-w-md">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h4 class="text-base font-bold text-gray-900">${app.company}</h4>
+                            <span class="text-sm text-gray-400 font-medium">—</span>
+                            <p class="text-sm font-semibold text-gray-600">${app.position}</p>
+                            <span class="text-[11px] px-2.5 py-0.5 rounded-full ${badgeColor}">${app.status}</span>
+                        </div>
+                        <p class="text-xs text-gray-400 font-medium">Applied Date: ${app.appliedDate || 'Not specified'}</p>
+                        <p class="text-sm text-gray-500 bg-gray-50 p-2 rounded-lg mt-2 italic border border-gray-100">Notes: ${app.notes}</p>
+                    </div>
+
+                    <div class="flex items-center gap-2 w-full md:w-auto justify-end flex-wrap">
+                        <select onchange="updateStatus(${app.id}, this.value)" class="text-xs p-1.5 bg-white border border-gray-300 rounded font-medium focus:outline-none focus:ring-1 focus:ring-blue-500">
+                            <option value="" disabled selected>Change Status</option>
+                            <option value="APPLIED">Applied</option>
+                            <option value="INTERVIEW">Interview</option>
+                            <option value="OFFER">Offer</option>
+                            <option value="REJECTED">Rejected</option>
+                            <option value="EXPIRED">Expired</option>
+                        </select>
+                        <button onclick="viewHistory(${app.id})" class="bg-gray-100 hover:bg-gray-200 border text-gray-600 text-xs px-2.5 py-1.5 rounded font-medium transition">History</button>
+                        <button onclick="deleteApp(${app.id})" class="bg-red-50 hover:bg-red-100 border border-red-200 text-red-600 text-xs px-2.5 py-1.5 rounded font-medium transition">Delete</button>
+                    </div>
+                `;
+            container.appendChild(card);
+        });
+    }
+
+    function renderPagination(pageData) {
+        const totalPages = pageData.totalPages || 1;
+        const currentNum = pageData.number || 0;
+
+        document.getElementById('pageIndicator').textContent = `Page ${currentNum + 1} of ${totalPages}`;
+        document.getElementById('prevPageBtn').disabled = currentNum === 0;
+        document.getElementById('nextPageBtn').disabled = (currentNum + 1) >= totalPages;
+    }
+
+    function changePage(direction) {
+        loadApplications(currentPage + direction);
+    }
+
+    async function updateStatus(id, newStatus) {
+        try {
+            await makeRequest(`/api/applications/${id}/status`, {
+                method: 'PUT',
+                body: JSON.stringify({ status: newStatus })
+            });
+            showAlert("Application status transition captured safely!");
+            loadApplications();
+        } catch(e) {}
+    }
+
+    async function deleteApp(id) {
+        if(!confirm("Are you sure you want to remove this application from registry tracking?")) return;
+        try {
+            await fetch(`${getBaseUrl()}/api/applications/${id}`, {
+                method: 'DELETE',
+                headers: { 'Authorization': `Bearer ${jwtToken}` }
+            });
+            showAlert("Application erased successfully.");
+            loadApplications();
+        } catch(e) {}
+    }
+
+    async function viewHistory(id) {
+        try {
+            const history = await makeRequest(`/api/applications/${id}/history`, { method: 'GET' });
+            const modalContent = document.getElementById('historyContent');
+            modalContent.innerHTML = '';
+
+            if(!history || history.length === 0) {
+                modalContent.innerHTML = `<p class="text-center text-sm text-gray-400">No audits found. This job is sitting at initial registration defaults.</p>`;
+            } else {
+                history.forEach(item => {
+                    const date = new Date(item.changedAt).toLocaleString();
+                    const row = document.createElement('div');
+                    row.className = "flex items-start gap-3 border-l-2 border-blue-500 pl-4 py-1";
+                    row.innerHTML = `
+                            <div>
+                                <p class="text-sm font-semibold text-gray-800">
+                                    <span class="text-gray-400 uppercase font-bold text-xs">${item.oldStatus || 'NONE'}</span>
+                                    ➔
+                                    <span class="text-blue-600 uppercase font-bold text-xs">${item.newStatus}</span>
+                                </p>
+                                <p class="text-[11px] text-gray-400 font-medium">${date}</p>
+                            </div>
+                        `;
+                    modalContent.appendChild(row);
+                });
+            }
+            document.getElementById('historyModal').classList.remove('hidden');
+        } catch(e) {}
+    }
+
+    function closeHistoryModal() {
+        document.getElementById('historyModal').classList.add('hidden');
+    }
+</script>
+</body>
+</html>
