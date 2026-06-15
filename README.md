@@ -64,6 +64,15 @@ API runs on `http://localhost:8080`
 | DELETE | `/api/applications/{id}` | Delete application |
 | GET | `/api/applications/{id}/history` | View full status history |
 
+## Frontend
+
+Includes a basic HTML/CSS/JS frontend served by Spring Boot.
+
+To access it:
+1. Run the Spring Boot app
+2. Open `http://localhost:8080` in your browser
+3. Register an account, login and start tracking applications
+
 ## Database structure
 
 Three tables — `users`, `job_applications`, `status_history`. Every application belongs to one user. Every status change creates a new history record.
